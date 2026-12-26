@@ -61,80 +61,22 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
       <div class="actions"><button id="saveStoreBtn">Cadastrar/atualizar loja</button></div>
       <h2 style="margin-top:22px">Pedidos da minha loja</h2><div id="storeOrders"><p class="small">Cadastre sua loja para começar.</p></div>
     </section>
-    <section id="tab-entregador" class="card hidden">
-      <h2>Área do entregador</h2><section id="tab-entregador" class="card hidden">async function aceitarEntrega(orderId) {
-  const uid = auth.currentUser?.uid;
+    
+<section id="tab-entregador" class="card hidden">
+  <h2>Área do entregador</h2>
 
-  if (!uid) {
-    alert("Entre na sua conta para aceitar uma entrega.");
-    return;
-  }
+  <div id="courierStatus" class="notice">
+    Verificando seu cadastro de entregador...
+  </div>
 
-  const courierRef = doc(db, "couriers", uid);
-  const orderRef = doc(db, "orders", orderId);
-  const offerRef = doc(db, "deliveryOffers", orderId);
+  <div id="courierOrders">
+    <p class="small">
+      As ofertas aparecerão aqui quando seu cadastro
+      estiver aprovado e a loja disponibilizar uma entrega.
+    </p>
+  </div>
+</section>
 
-  try {
-    await runTransaction(db, async (transaction) => {
-      // Todas as leituras devem ocorrer antes das gravações.
-      const courierSnap = await transaction.get(courierRef);
-      const orderSnap = await transaction.get(orderRef);
-      const offerSnap = await transaction.get(offerRef);
-
-      if (!courierSnap.exists()) {
-        throw new Error("Você ainda não possui cadastro de entregador.");
-      }
-
-      const courier = courierSnap.data();
-
-      if (courier.approved !== true) {
-        throw new Error("Seu cadastro ainda não foi aprovado.");
-      }
-
-      if (courier.available !== true || courier.currentOrderId) {
-        throw new Error("Você precisa estar disponível e sem outra entrega.");
-      }
-
-      if (!orderSnap.exists() || !offerSnap.exists()) {
-        throw new Error("Esta oferta não está mais disponível.");
-      }
-
-      const order = orderSnap.data();
-      const offer = offerSnap.data();
-
-      if (
-        offer.status !== "disponivel" ||
-        offer.orderId !== orderId ||
-        order.status !== "aceito" ||
-        order.deliveryStatus !== "disponivel" ||
-        order.assignedCourierId != null
-      ) {
-        throw new Error("Outro entregador já aceitou ou a oferta expirou.");
-      }
-
-      transaction.update(orderRef, {
-        deliveryStatus: "atribuido",
-        assignedCourierId: uid,
-        assignedAt: serverTimestamp()
-      });
-
-      transaction.update(offerRef, {
-        status: "atribuido",
-        assignedCourierId: uid
-      });
-
-      transaction.update(courierRef, {
-        available: false,
-        currentOrderId: orderId
-      });
-    });
-
-    alert("Entrega aceita com sucesso!");
-  } catch (error) {
-    console.error("Erro ao aceitar entrega:", error);
-    alert(error.message || "Não foi possível aceitar esta entrega.");
-  }
-}
       <p>Esta versão ainda não atribui pedidos automaticamente a entregadores. O acompanhamento por GPS e as notificações serão implementados numa etapa posterior.</p>
       <div id="courierOrders"><p class="small">Nenhuma entrega atribuída.</p></div>
     </section>
@@ -146,10 +88,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
   <footer>Meu Pedido · Protótipo v0.2 · Não use para pagamentos reais nem dados sensíveis.</footer>
 </main>
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, setDoc, getDoc, addDoc, getDocs, collection, query, where, limit, onSnapshot, serverTimestamp, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-runTransaction e getDoc
   import {
   getFirestore,
   doc,
