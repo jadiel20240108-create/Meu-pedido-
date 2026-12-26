@@ -75,7 +75,7 @@ exports.distribuirEntrega = onDocumentUpdated(
           if (
             entregador.approved !== true ||
             entregador.available !== true ||
-            entregador.activeOrderId
+            entregador.currentOrderId
           ) {
             continue;
           }
@@ -97,7 +97,7 @@ exports.distribuirEntrega = onDocumentUpdated(
         const escolhido = candidatos[0];
 
         tx.update(escolhido.ref, {
-          activeOrderId: event.params.orderId,
+         currentOrderId: event.params.orderId,
           updatedAt: FieldValue.serverTimestamp()
         });
 
