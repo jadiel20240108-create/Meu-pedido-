@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function ownsStore(storeId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/stores/$(storeId))
+        && get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid;
+    }
+    function validStoreData(data) {
+      return data.keys().hasAll(['ownerId','name','category','address','updatedAt'])
+        && data.keys().hasOnly(['ownerId','name','category','address','updatedAt'])
+        && data.ownerId is string
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 120
+        && data.category is string && data.category.size() > 0 && data.category.size() <= 60
+        && data.address is string && data.address.size() > 0 && data.address.size() <= 240
+        && data.updatedAt == request.time;
+    }
+    match /users/{userId} {
+      allow create: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasAll(['email','createdAt'])
+        && request.resource.data.keys().hasOnly(['email','createdAt'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.createdAt == request.time;
+      allow get: if signedIn() && request.auth.uid == userId;
+      allow list, update, delete: if false;
+    }
+    match /stores/{storeId} {
+      allow get, list: if signedIn();
+      allow create: if signedIn() && request.auth.uid == storeId
+        && validStoreData(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid;
+      allow update: if signedIn() && request.auth.uid == storeId
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == resource.data.ownerId
+        && validStoreData(request.resource.data);
+      allow delete: if false;
+    }
+    match /couriers/{courierId} {
+      // A user may request a courier profile, but cannot approve themselves or set a delivery.
+      allow create: if signedIn() && request.auth.uid == courierId
+        && request.resource.data.keys().hasOnly(['uid','email','approved','available','currentOrderId','createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.approved == false
+        && request.resource.data.available == false
+        && request.resource.data.currentOrderId == null
+        && request.resource.data.createdAt == request.time;
+      allow get: if signedIn() && request.auth.uid == courierId;
+      allow list: if false;
+      allow update: if signedIn() && request.auth.uid == courierId
+        && resource.data.approved == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['available'])
+        && request.resource.data.available is bool
+        && request.resource.data.approved == resource.data.approved
+        && request.resource.data.currentOrderId == resource.data.currentOrderId;
+      allow delete: if false;
+    }
+    match /orders/{orderId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasAll(['customerId','storeId','storeName','description','address','phone','status','createdAt'])
+        && request.resource.data.keys().hasOnly(['customerId','storeId','storeName','description','address','phone','status','createdAt'])
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.storeId is string
+        && request.resource.data.storeName is string && request.resource.data.storeName.size() > 0 && request.resource.data.storeName.size() <= 120
+        && request.resource.data.description is string && request.resource.data.description.size() > 0 && request.resource.data.description.size() <= 2000
+        && request.resource.data.address is string && request.resource.data.address.size() > 0 && request.resource.data.address.size() <= 300
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 40
+        && request.resource.data.status == 'novo'
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/stores/$(request.resource.data.storeId))
+        && get(/databases/$(database)/documents/stores/$(request.resource.data.storeId)).data.name == request.resource.data.storeName;
+      allow get, list: if signedIn() && (
+        resource.data.customerId == request.auth.uid
+        || ownsStore(resource.data.storeId)
+        || resource.data.assignedCourierId == request.auth.uid
+      );
+      // Store can progress its own orders; assignment fields are server-only.
+      allow update: if signedIn() && ownsStore(resource.data.storeId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['aceito','preparando','saiu_para_entrega','cancelado'];
+      // Assigned courier can only mark their assigned delivery as delivered.
+      allow update: if signedIn()
+        && resource.data.assignedCourierId == request.auth.uid
+        && resource.data.status == 'saiu_para_entrega'
+        && request.resource.data.status == 'entregue'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
