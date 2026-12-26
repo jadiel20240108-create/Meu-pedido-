@@ -1,92 +1,142 @@
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function ownsStore(storeId) {
-      return signedIn()
-        && exists(/databases/$(database)/documents/stores/$(storeId))
-        && get(/databases/$(database)/documents/stores/$(storeId)).data.ownerId == request.auth.uid;
+
+const { initializeApp } = require("firebase-admin/app");
+const {
+  getFirestore,
+  FieldValue
+} = require("firebase-admin/firestore");
+const {
+  onDocumentUpdated
+} = require("firebase-functions/v2/firestore");
+const { logger } = require("firebase-functions");
+
+initializeApp();
+
+const db = getFirestore();
+
+exports.distribuirEntrega = onDocumentUpdated(
+  {
+    document: "orders/{orderId}",
+    region: "southamerica-east1"
+  },
+  async (event) => {
+    const antes = event.data.before.data();
+    const depois = event.data.after.data();
+
+    if (!antes || !depois) return;
+
+    const pedidoRef = event.data.after.ref;
+    const orderId = event.params.orderId;
+
+    // 1. Libera o entregador ao concluir ou cancelar.
+    const terminou =
+      depois.status === "entregue" ||
+      depois.status === "cancelado";
+
+    const estavaEmAndamento =
+      antes.status !== depois.status;
+
+    if (terminou && estavaEmAndamento) {
+      await db.runTransaction(async (tx) => {
+        const pedidoSnap = await tx.get(pedidoRef);
+        if (!pedidoSnap.exists) return;
+
+        const pedido = pedidoSnap.data();
+        const courierId = pedido.assignedCourierId;
+
+        if (!courierId) return;
+
+        const courierRef = db.collection("couriers").doc(courierId);
+        const courierSnap = await tx.get(courierRef);
+
+        if (!courierSnap.exists) return;
+
+        const courier = courierSnap.data();
+
+        // Não libera um entregador que já recebeu outro pedido.
+        if (courier.currentOrderId === orderId) {
+          tx.update(courierRef, {
+            currentOrderId: null,
+            updatedAt: FieldValue.serverTimestamp()
+          });
+        }
+      });
+
+      logger.info("Verificada liberação da entrega", { orderId });
+      return;
     }
-    function validStoreData(data) {
-      return data.keys().hasAll(['ownerId','name','category','address','updatedAt'])
-        && data.keys().hasOnly(['ownerId','name','category','address','updatedAt'])
-        && data.ownerId is string
-        && data.name is string && data.name.size() > 0 && data.name.size() <= 120
-        && data.category is string && data.category.size() > 0 && data.category.size() <= 60
-        && data.address is string && data.address.size() > 0 && data.address.size() <= 240
-        && data.updatedAt == request.time;
+
+    // 2. Distribui somente na primeira aceitação pela loja.
+    if (
+      antes.status === "aceito" ||
+      depois.status !== "aceito" ||
+      depois.assignedCourierId
+    ) {
+      return;
     }
-    match /users/{userId} {
-      allow create: if signedIn() && request.auth.uid == userId
-        && request.resource.data.keys().hasAll(['email','createdAt'])
-        && request.resource.data.keys().hasOnly(['email','createdAt'])
-        && request.resource.data.email == request.auth.token.email
-        && request.resource.data.createdAt == request.time;
-      allow get: if signedIn() && request.auth.uid == userId;
-      allow list, update, delete: if false;
-    }
-    match /stores/{storeId} {
-      allow get, list: if signedIn();
-      allow create: if signedIn() && request.auth.uid == storeId
-        && validStoreData(request.resource.data)
-        && request.resource.data.ownerId == request.auth.uid;
-      allow update: if signedIn() && request.auth.uid == storeId
-        && resource.data.ownerId == request.auth.uid
-        && request.resource.data.ownerId == resource.data.ownerId
-        && validStoreData(request.resource.data);
-      allow delete: if false;
-    }
-    match /couriers/{courierId} {
-      // A user may request a courier profile, but cannot approve themselves or set a delivery.
-      allow create: if signedIn() && request.auth.uid == courierId
-        && request.resource.data.keys().hasOnly(['uid','email','approved','available','currentOrderId','createdAt'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.email == request.auth.token.email
-        && request.resource.data.approved == false
-        && request.resource.data.available == false
-        && request.resource.data.currentOrderId == null
-        && request.resource.data.createdAt == request.time;
-      allow get: if signedIn() && request.auth.uid == courierId;
-      allow list: if false;
-      allow update: if signedIn() && request.auth.uid == courierId
-        && resource.data.approved == true
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['available'])
-        && request.resource.data.available is bool
-        && request.resource.data.approved == resource.data.approved
-        && request.resource.data.currentOrderId == resource.data.currentOrderId;
-      allow delete: if false;
-    }
-    match /orders/{orderId} {
-      allow create: if signedIn()
-        && request.resource.data.keys().hasAll(['customerId','storeId','storeName','description','address','phone','status','createdAt'])
-        && request.resource.data.keys().hasOnly(['customerId','storeId','storeName','description','address','phone','status','createdAt'])
-        && request.resource.data.customerId == request.auth.uid
-        && request.resource.data.storeId is string
-        && request.resource.data.storeName is string && request.resource.data.storeName.size() > 0 && request.resource.data.storeName.size() <= 120
-        && request.resource.data.description is string && request.resource.data.description.size() > 0 && request.resource.data.description.size() <= 2000
-        && request.resource.data.address is string && request.resource.data.address.size() > 0 && request.resource.data.address.size() <= 300
-        && request.resource.data.phone is string && request.resource.data.phone.size() <= 40
-        && request.resource.data.status == 'novo'
-        && request.resource.data.createdAt == request.time
-        && exists(/databases/$(database)/documents/stores/$(request.resource.data.storeId))
-        && get(/databases/$(database)/documents/stores/$(request.resource.data.storeId)).data.name == request.resource.data.storeName;
-      allow get, list: if signedIn() && (
-        resource.data.customerId == request.auth.uid
-        || ownsStore(resource.data.storeId)
-        || resource.data.assignedCourierId == request.auth.uid
-      );
-      // Store can progress its own orders; assignment fields are server-only.
-      allow update: if signedIn() && ownsStore(resource.data.storeId)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-        && request.resource.data.status in ['aceito','preparando','saiu_para_entrega','cancelado'];
-      // Assigned courier can only mark their assigned delivery as delivered.
-      allow update: if signedIn()
-        && resource.data.assignedCourierId == request.auth.uid
-        && resource.data.status == 'saiu_para_entrega'
-        && request.resource.data.status == 'entregue'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
-      allow delete: if false;
-    }
-    match /{document=**} { allow read, write: if false; }
+
+    await db.runTransaction(async (tx) => {
+      const pedidoSnap = await tx.get(pedidoRef);
+      if (!pedidoSnap.exists) return;
+
+      const pedido = pedidoSnap.data();
+
+      if (
+        pedido.status !== "aceito" ||
+        pedido.assignedCourierId
+      ) {
+        return;
+      }
+
+      const query = db.collection("couriers")
+        .where("approved", "==", true)
+        .where("available", "==", true)
+        .limit(20);
+
+      const resultado = await tx.get(query);
+      const candidatos = [];
+
+      // Todas as leituras precisam terminar antes das gravações.
+      for (const doc of resultado.docs) {
+        const atual = await tx.get(doc.ref);
+
+        if (!atual.exists) continue;
+
+        const courier = atual.data();
+
+        if (
+          courier.approved === true &&
+          courier.available === true &&
+          (courier.currentOrderId == null)
+        ) {
+          candidatos.push({
+            ref: doc.ref,
+            id: doc.id
+          });
+        }
+      }
+
+      if (candidatos.length === 0) {
+        logger.warn("Nenhum entregador disponível", { orderId });
+        return;
+      }
+
+      const escolhido = candidatos[0];
+
+      tx.update(escolhido.ref, {
+        currentOrderId: orderId,
+        updatedAt: FieldValue.serverTimestamp()
+      });
+
+      tx.update(pedidoRef, {
+        assignedCourierId: escolhido.id,
+        assignedAt: FieldValue.serverTimestamp()
+      });
+
+      logger.info("Entrega atribuída", {
+        orderId,
+        courierId: escolhido.id
+      });
+    });
   }
-}
+);
+
