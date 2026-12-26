@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#146c43">
+<title>Meu Pedido</title>
+<style>
+:root{--green:#146c43;--bg:#f4f7f5;--card:#fff;--text:#18221c;--muted:#5d6b62;--border:#dce5df}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{background:var(--green);color:white;padding:18px 16px}header h1{margin:0;font-size:25px}header p{margin:4px 0 0;opacity:.9}
+main{max-width:760px;margin:18px auto;padding:0 14px 36px}.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #00000008}
+h2{font-size:19px;margin:0 0 12px}label{display:block;font-size:14px;color:var(--muted);margin:10px 0 5px}
+input,select,textarea{width:100%;font:inherit;padding:11px;border:1px solid #bac9bf;border-radius:10px;background:white;color:var(--text)}
+button{font:inherit;border:0;border-radius:10px;background:var(--green);color:white;padding:11px 14px;cursor:pointer;font-weight:600}
+button.secondary{background:#e6efe9;color:#154b32}button.danger{background:#a22b2b}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+nav{display:flex;gap:8px;overflow:auto;padding:4px 0 10px}nav button{white-space:nowrap}nav button.active{outline:3px solid #a5d5b8}
+.small{font-size:13px;color:var(--muted)}.notice{padding:12px;border-radius:10px;background:#fff4d6;color:#674b00}.success{background:#e4f6e9;color:#155b2e}.error{background:#ffe7e7;color:#8d1c1c}
+.item{padding:12px 0;border-top:1px solid var(--border)}.item:first-child{border-top:0}.item strong{display:block}.hidden{display:none!important}
+.status{display:inline-block;background:#e7eee9;border-radius:20px;padding:3px 9px;font-size:12px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
+</style>
+</head>
+<body>
+<header><h1>🛍️ Meu Pedido</h1><p>Sua cidade. Suas lojas. Sua entrega.</p></header>
+<main>
+  <div id="message" class="notice">Versão inicial conectada ao Firebase. Cadastre uma conta para testar.</div>
+  <section id="authCard" class="card">
+    <h2>Acessar ou criar conta</h2>
+    <label for="email">E-mail</label><input id="email" type="email" autocomplete="email" placeholder="voce@email.com">
+    <label for="password">Senha (mínimo 6 caracteres)</label><input id="password" type="password" autocomplete="current-password" placeholder="Sua senha">
+    <div class="actions"><button id="signupBtn">Criar conta</button><button id="loginBtn" class="secondary">Entrar</button></div>
+    <p class="small">Use um e-mail seu. A senha é processada pelo Firebase Authentication; não compartilhe sua senha aqui.</p>
+  </section>
+  <section id="appArea" class="hidden">
+    <div class="card">
+      <div id="accountInfo" class="small"></div>
+      <div class="actions"><button id="logoutBtn" class="secondary">Sair</button></div>
+    </div>
+    <nav id="tabs">
+      <button data-tab="cliente" class="active">Cliente</button>
+      <button data-tab="lojista">Lojista</button>
+      <button data-tab="entregador">Entregador</button>
+      <button data-tab="admin">Admin</button>
+    </nav>
+    <section id="tab-cliente" class="card">
+      <h2>Fazer um pedido</h2>
+      <label for="storeName">Nome da loja/restaurante</label><input id="storeName" placeholder="Ex.: Restaurante Bom Sabor">
+      <label for="description">O que deseja pedir?</label><textarea id="description" rows="3" placeholder="Descreva os itens e quantidades"></textarea>
+      <label for="address">Endereço de entrega</label><input id="address" placeholder="Rua, número, bairro">
+      <label for="phone">Telefone para contato (opcional)</label><input id="phone" type="tel" placeholder="DDD + número">
+      <div class="actions"><button id="createOrderBtn">Enviar pedido</button></div>
+      <p class="small">Esta versão salva pedidos no Firestore. Não processa pagamentos nem despacha entregadores automaticamente.</p>
+      <h2 style="margin-top:22px">Meus pedidos</h2><div id="myOrders"><p class="small">Entre na conta para ver seus pedidos.</p></div>
+    </section>
+    <section id="tab-lojista" class="card hidden">
+      <h2>Cadastro de loja</h2>
+      <label for="merchantStoreName">Nome da loja</label><input id="merchantStoreName" placeholder="Nome comercial">
+      <label for="merchantCategory">Categoria</label><select id="merchantCategory"><option>Restaurante</option><option>Mercado</option><option>Farmácia</option><option>Calçados e roupas</option><option>Outro</option></select>
+      <label for="merchantAddress">Endereço comercial</label><input id="merchantAddress" placeholder="Rua, número, cidade">
+      <div class="actions"><button id="saveStoreBtn">Cadastrar/atualizar loja</button></div>
+      <h2 style="margin-top:22px">Pedidos da minha loja</h2><div id="storeOrders"><p class="small">Cadastre sua loja para começar.</p></div>
+    </section>
+    <section id="tab-entregador" class="card hidden">
+      <h2>Área do entregador</h2>
+      <p>Esta versão ainda não atribui pedidos automaticamente a entregadores. O acompanhamento por GPS e as notificações serão implementados numa etapa posterior.</p>
+      <div id="courierOrders"><p class="small">Nenhuma entrega atribuída.</p></div>
+    </section>
+    <section id="tab-admin" class="card hidden">
+      <h2>Administração</h2>
+      <div class="notice">A área administrativa está bloqueada nesta versão. Para proteger o sistema, o administrador precisa ser autorizado no servidor; não basta escolher “Admin” no aplicativo.</div>
+    </section>
+  </section>
+  <footer>Meu Pedido · Protótipo v0.2 · Não use para pagamentos reais nem dados sensíveis.</footer>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc, addDoc, getDocs, collection, query, where, limit, onSnapshot, serverTimestamp, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAWl1mzYl4QfdYgJiu6EDCznTmI3tTMPn4",
+  authDomain: "meu-pedido-9e051.firebaseapp.com",
+  projectId: "meu-pedido-9e051",
+  storageBucket: "meu-pedido-9e051.firebasestorage.app",
+  messagingSenderId: "425992696529",
+  appId: "1:425992696529:web:4176cd1985157d15448bf0",
+  measurementId: "G-N608W4WPNX"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+let currentUser = null, unsubMyOrders = null, unsubStoreOrders = null;
+function msg(text, type="notice"){ $("message").textContent=text; $("message").className=type; $("message").classList.remove("hidden"); }
+function err(e){
+  console.error(e);
+  const code = e?.code || "";
+  if(code === "permission-denied" || /Missing or insufficient permissions/i.test(e?.message || "")) {
+    msg("Permissão negada pelo Firestore. Confira se as regras atualizadas foram publicadas no projeto meu-pedido-9e051 e se você está conectado.", "error");
+  } else if(code === "failed-precondition") {
+    msg("O Firestore precisa de uma configuração adicional. Confira o Console do Firebase.", "error");
+  } else {
+    msg(e?.message || "Ocorreu um erro. Confira os dados e tente novamente.", "error");
+  }
+}
+function clean(v){ return String(v||"").trim(); }
+$("signupBtn").addEventListener("click", async()=>{
+  const email=clean($("email").value), password=$("password").value;
+  if(!email || password.length<6){msg("Informe um e-mail válido e senha com pelo menos 6 caracteres.","error");return;}
+  try{ const cred=await createUserWithEmailAndPassword(auth,email,password);
+    await setDoc(doc(db,"users",cred.user.uid),{email:cred.user.email,createdAt:serverTimestamp()});
+    msg("Conta criada! Agora você pode cadastrar uma loja ou fazer um pedido.","success");
+  }catch(e){err(e);}
+});
+$("loginBtn").addEventListener("click",async()=>{
+  try{await signInWithEmailAndPassword(auth,clean($("email").value),$("password").value);msg("Login realizado.","success");}catch(e){err(e);}
+});
+$("logoutBtn").addEventListener("click",()=>signOut(auth).catch(err));
+$("tabs").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-tab]"); if(!b)return;
+  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("active",x===b));
+  ["cliente","lojista","entregador","admin"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
+});
+onAuthStateChanged(auth, async user=>{
+  currentUser=user;
+  $("authCard").classList.toggle("hidden",!!user); $("appArea").classList.toggle("hidden",!user);
+  if(!user){
+    $("accountInfo").textContent="";
+    if(unsubMyOrders){unsubMyOrders();unsubMyOrders=null;}
+    if(unsubStoreOrders){unsubStoreOrders();unsubStoreOrders=null;}
+    $("myOrders").innerHTML='<p class="small">Entre na conta para ver seus pedidos.</p>';
+    $("storeOrders").innerHTML='<p class="small">Entre na conta para ver os pedidos da sua loja.</p>';
+    return;
+  }
+  $("accountInfo").textContent="Conectado como "+user.email;
+  await loadMyOrders(user.uid); await loadMyStore(user.uid);
+});
+$("createOrderBtn").addEventListener("click",async()=>{
+  if(!currentUser)return;
+  const storeName=clean($("storeName").value), description=clean($("description").value), address=clean($("address").value), phone=clean($("phone").value);
+  if(!storeName||!description||!address){msg("Preencha loja, pedido e endereço.","error");return;}
+  try{
+    // Find a registered store first; orders must carry storeId so only that store can read them.
+    const storeSnap = await getDocs(query(collection(db,"stores"), where("name","==",storeName), limit(1)));
+    if(storeSnap.empty){msg("Essa loja ainda não está cadastrada com esse nome. Peça ao lojista para cadastrar a loja primeiro e use o nome exatamente como aparece.","error");return;}
+    const storeDoc = storeSnap.docs[0];
+    await addDoc(collection(db,"orders"),{
+      customerId:currentUser.uid,
+      storeId:storeDoc.id,
+      storeName:storeDoc.data().name,
+      description,
+      address,
+      phone,
+      status:"novo",
+      createdAt:serverTimestamp()
+    });
+    $("description").value="";
+    msg("Pedido enviado com sucesso para a loja cadastrada.","success");
+  }catch(e){err(e);}
+});
+$("saveStoreBtn").addEventListener("click",async()=>{
+  if(!currentUser)return;
+  const name=clean($("merchantStoreName").value), category=$("merchantCategory").value, address=clean($("merchantAddress").value);
+  if(!name||!address){msg("Preencha o nome e o endereço da loja.","error");return;}
+  try{
+    const storeId=currentUser.uid;
+    await setDoc(doc(db,"stores",storeId),{ownerId:currentUser.uid,name,category,address,updatedAt:serverTimestamp()},{merge:true});
+    msg("Loja salva. O catálogo público e a associação automática de pedidos serão a próxima etapa.","success");
+    await loadMyStore(currentUser.uid);
+  }catch(e){err(e);}
+});
+async function loadMyStore(uid){
+  try{
+    const s=await getDoc(doc(db,"stores",uid));
+    if(unsubStoreOrders){unsubStoreOrders();unsubStoreOrders=null;}
+    if(!s.exists()){
+      $("storeOrders").innerHTML='<p class="small">Cadastre sua loja para começar a receber pedidos.</p>';
+      return;
+    }
+    const d=s.data();$("merchantStoreName").value=d.name||"";$("merchantCategory").value=d.category||"Restaurante";$("merchantAddress").value=d.address||"";
+    const q=query(collection(db,"orders"),where("storeId","==",uid));
+    unsubStoreOrders=onSnapshot(q,snap=>{
+      const target=$("storeOrders"); target.innerHTML="";
+      if(snap.empty){target.innerHTML='<p class="small">Ainda não há pedidos associados a esta loja.</p>';return;}
+      snap.forEach(d=>{const x=d.data();const div=document.createElement("div");div.className="item";div.innerHTML=`<strong>Pedido</strong><span>${escapeHtml(x.description||"")}</span><p class="small">Endereço: ${escapeHtml(x.address||"")} · Status: ${escapeHtml(x.status||"novo")}</p><button data-status="aceito" data-id="${d.id}">Aceitar pedido</button>`;target.appendChild(div);});
+    },err);
+  }catch(e){err(e);}
+}
+async function loadMyOrders(uid){
+  if(unsubMyOrders)unsubMyOrders();
+  const q=query(collection(db,"orders"),where("customerId","==",uid));
+  unsubMyOrders=onSnapshot(q,snap=>{
+    const target=$("myOrders"); target.innerHTML="";
+    if(snap.empty){target.innerHTML='<p class="small">Você ainda não fez pedidos.</p>';return;}
+    snap.forEach(d=>{const x=d.data();const div=document.createElement("div");div.className="item";div.innerHTML=`<strong>${escapeHtml(x.storeName||"Pedido")}</strong><span>${escapeHtml(x.description||"")}</span><p class="small">Status: ${escapeHtml(x.status||"novo")}</p>`;target.appendChild(div);});
+  },err);
+}
+$("storeOrders").addEventListener("click",async e=>{
+  const b=e.target.closest("button[data-status]"); if(!b)return;
+  try{await updateDoc(doc(db,"orders",b.dataset.id),{status:b.dataset.status});msg("Pedido atualizado.","success");}catch(e){err(e);}
+});
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+</script>
+</body>
+</html>
