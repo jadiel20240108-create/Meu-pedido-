@@ -24,34 +24,27 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
 <body>
 <header><h1>🛍️ Meu Pedido</h1><p>Sua cidade. Suas lojas. Sua entrega.</p></header>
 <main>
-  <div id="message" class="notice">Versão inicial conectada ao Firebase. Cadastre uma conta para testar.</div>
+  <div id="message" class="notice">Entre ou crie uma conta para começar.</div>
   <section id="authCard" class="card">
     <h2>Acessar ou criar conta</h2>
     <label for="email">E-mail</label><input id="email" type="email" autocomplete="email" placeholder="voce@email.com">
     <label for="password">Senha (mínimo 6 caracteres)</label><input id="password" type="password" autocomplete="current-password" placeholder="Sua senha">
     <div class="actions"><button id="signupBtn">Criar conta</button><button id="loginBtn" class="secondary">Entrar</button></div>
-    <p class="small">Use um e-mail seu. A senha é processada pelo Firebase Authentication; não compartilhe sua senha aqui.</p>
+    <p class="small">Sua senha é processada pelo Firebase Authentication. Não a compartilhe.</p>
   </section>
   <section id="appArea" class="hidden">
-    <div class="card">
-      <div id="accountInfo" class="small"></div>
-      <div class="actions"><button id="logoutBtn" class="secondary">Sair</button></div>
-    </div>
+    <div class="card"><div id="accountInfo" class="small"></div><div class="actions"><button id="logoutBtn" class="secondary">Sair</button></div></div>
     <nav id="tabs">
-      <button data-tab="cliente" class="active">Cliente</button>
-      <button data-tab="lojista">Lojista</button>
-      <button data-tab="entregador">Entregador</button>
-      <button data-tab="admin">Admin</button>
+      <button data-tab="cliente" class="active">Cliente</button><button data-tab="lojista">Lojista</button><button data-tab="entregador">Entregador</button><button data-tab="admin">Admin</button>
     </nav>
     <section id="tab-cliente" class="card">
       <h2>Fazer um pedido</h2>
-      <label for="storeName">Nome da loja/restaurante</label><input id="storeName" maxlength="120" placeholder="Ex.: Restaurante Bom Sabor">
-      <label for="description">O que deseja pedir?</label><textarea id="description" rows="3" maxlength="2000" placeholder="Descreva os itens e quantidades"></textarea>
+      <label for="storeName">Nome exato da loja cadastrada</label><input id="storeName" maxlength="120" placeholder="Nome da loja">
+      <label for="description">O que deseja pedir?</label><textarea id="description" rows="3" maxlength="2000" placeholder="Itens e quantidades"></textarea>
       <label for="address">Endereço de entrega</label><input id="address" maxlength="300" placeholder="Rua, número, bairro">
       <label for="phone">Telefone para contato (opcional)</label><input id="phone" type="tel" maxlength="40" placeholder="DDD + número">
       <div class="actions"><button id="createOrderBtn">Enviar pedido</button></div>
-      <p class="small">Esta versão salva pedidos no Firestore. Não processa pagamentos nem despacha entregadores automaticamente.</p>
-      <h2 style="margin-top:22px">Meus pedidos</h2><div id="myOrders"><p class="small">Entre na conta para ver seus pedidos.</p></div>
+      <h2 style="margin-top:22px">Meus pedidos</h2><div id="myOrders"><p class="small">Carregando...</p></div>
     </section>
     <section id="tab-lojista" class="card hidden">
       <h2>Cadastro de loja</h2>
@@ -61,49 +54,35 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:16px}
       <div class="actions"><button id="saveStoreBtn">Cadastrar/atualizar loja</button></div>
       <h2 style="margin-top:22px">Pedidos da minha loja</h2><div id="storeOrders"><p class="small">Cadastre sua loja para começar.</p></div>
     </section>
-    
-<section id="tab-entregador" class="card hidden">
-  <h2>Área do entregador</h2>
-
-  <div id="courierStatus" class="notice">
-    Verificando seu cadastro de entregador...
-  </div>
-
-  <div id="courierOrders">
-    <p class="small">
-      As ofertas aparecerão aqui quando seu cadastro
-      estiver aprovado e a loja disponibilizar uma entrega.
-    </p>
-  </div>
-</section>
-
-      <p>Esta versão ainda não atribui pedidos automaticamente a entregadores. O acompanhamento por GPS e as notificações serão implementados numa etapa posterior.</p>
-      <div id="courierOrders"><p class="small">Nenhuma entrega atribuída.</p></div>
+    <section id="tab-entregador" class="card hidden">
+      <h2>Área do entregador</h2>
+      <div id="courierStatus" class="notice">Verificando cadastro...</div>
+      <div id="courierRegistration">
+        <h2>Cadastro de entregador</h2>
+        <label for="courierName">Nome completo</label><input id="courierName" maxlength="100" placeholder="Seu nome completo">
+        <label for="courierPhone">Telefone</label><input id="courierPhone" type="tel" maxlength="40" placeholder="DDD + número">
+        <label for="courierVehicle">Veículo</label><select id="courierVehicle"><option value="moto">Moto</option><option value="bike">Bicicleta</option><option value="carro">Carro</option><option value="outro">Outro</option></select>
+        <div class="actions"><button id="registerCourierBtn">Enviar cadastro</button></div>
+      </div>
+      <div id="courierControls" class="hidden">
+        <div class="actions"><button id="availableBtn">Ficar disponível</button><button id="unavailableBtn" class="secondary">Ficar indisponível</button></div>
+        <p class="small">Você só pode aceitar entregas depois de aprovado pelo administrador.</p>
+      </div>
+      <h2 style="margin-top:22px">Ofertas de entrega</h2><div id="courierOrders"><p class="small">As ofertas aparecerão aqui após a aprovação e quando estiver disponível.</p></div>
+      <h2 style="margin-top:22px">Minha entrega atual</h2><div id="currentDelivery"><p class="small">Nenhuma entrega atual.</p></div>
     </section>
     <section id="tab-admin" class="card hidden">
-      <h2>Administração</h2>
-      <div class="notice">desbloquear a área administrativa está  nesta  versão. 
+      <h2>Administração</h2><div id="adminStatus" class="notice">Verificando autorização...</div>
+      <div id="pendingCouriers"></div>
     </section>
   </section>
-  <footer>Meu Pedido · Protótipo v0.2 · Não use para pagamentos reais nem dados sensíveis.</footer>
+  <footer>Meu Pedido · Protótipo de testes. Não use para pagamentos reais nem dados sensíveis.</footer>
 </main>
 <script type="module">
-  import {
-  getFirestore,
-  doc,
-  setDoc,
-  getDoc,
-  addDoc,
-  getDocs,
-  collection,
-  query,
-  where,
-  limit,
-  onSnapshot,
-  serverTimestamp,
-  updateDoc,
-  runTransaction
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc, addDoc, getDocs, collection, query, where, limit, onSnapshot, serverTimestamp, updateDoc, runTransaction, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
 const firebaseConfig = {
   apiKey: "AIzaSyAWl1mzYl4QfdYgJiu6EDCznTmI3tTMPn4",
   authDomain: "meu-pedido-9e051.firebaseapp.com",
@@ -113,120 +92,178 @@ const firebaseConfig = {
   appId: "1:425992696529:web:4176cd1985157d15448bf0",
   measurementId: "G-N608W4WPNX"
 };
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+const ADMIN_UID = "ZSI0Dh1lHPYSNEo2obzljv9yy5D2";
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
-let currentUser = null, unsubMyOrders = null, unsubStoreOrders = null;
-function msg(text, type="notice"){ $("message").textContent=text; $("message").className=type; $("message").classList.remove("hidden"); }
-function err(e){
-  console.error(e);
-  const code = e?.code || "";
-  if(code === "permission-denied" || /Missing or insufficient permissions/i.test(e?.message || "")) {
-    msg("Permissão negada pelo Firestore. Confira se as regras atualizadas foram publicadas no projeto meu-pedido-9e051 e se você está conectado.", "error");
-  } else if(code === "failed-precondition") {
-    msg("O Firestore precisa de uma configuração adicional. Confira o Console do Firebase.", "error");
-  } else {
-    msg(e?.message || "Ocorreu um erro. Confira os dados e tente novamente.", "error");
-  }
+let currentUser = null, unsubMyOrders = null, unsubStoreOrders = null, unsubOffers = null, unsubCourier = null;
+let currentCourier = null, currentStoreId = null;
+function msg(text,type="notice"){ $("message").textContent=text; $("message").className="notice "+(type==="success"?"success":type==="error"?"error":""); }
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function clean(v){return String(v||"").trim();}
+function showError(e){
+ console.error(e);
+ if(e?.code==="permission-denied"||/Missing or insufficient permissions/i.test(e?.message||"")) msg("Permissão negada pelo Firestore. Confira as regras publicadas e se a operação corresponde às permissões.","error");
+ else if(e?.code==="failed-precondition") msg("O Firestore informou uma configuração ou índice necessário. Confira o Console do Firebase.","error");
+ else msg(e?.message||"Ocorreu um erro. Confira os dados e tente novamente.","error");
 }
-function clean(v){ return String(v||"").trim(); }
-$("signupBtn").addEventListener("click", async()=>{
-  const email=clean($("email").value), password=$("password").value;
-  if(!email || password.length<6){msg("Informe um e-mail válido e senha com pelo menos 6 caracteres.","error");return;}
-  try{ const cred=await createUserWithEmailAndPassword(auth,email,password);
-    await setDoc(doc(db,"users",cred.user.uid),{email:cred.user.email,createdAt:serverTimestamp()});
-    msg("Conta criada! Agora você pode cadastrar uma loja ou fazer um pedido.","success");
-  }catch(e){err(e);}
+function stopListeners(){for(const k of ["unsubMyOrders","unsubStoreOrders","unsubOffers","unsubCourier"]){if(window[k]){} } if(unsubMyOrders){unsubMyOrders();unsubMyOrders=null;} if(unsubStoreOrders){unsubStoreOrders();unsubStoreOrders=null;} if(unsubOffers){unsubOffers();unsubOffers=null;} if(unsubCourier){unsubCourier();unsubCourier=null;}}
+$("signupBtn").addEventListener("click",async()=>{
+ const email=clean($("email").value),password=$("password").value;
+ if(!email||password.length<6){msg("Informe e-mail válido e senha com pelo menos 6 caracteres.","error");return;}
+ try{const cred=await createUserWithEmailAndPassword(auth,email,password);await setDoc(doc(db,"users",cred.user.uid),{email:cred.user.email,createdAt:serverTimestamp()});msg("Conta criada com sucesso.","success");}catch(e){showError(e);}
 });
-$("loginBtn").addEventListener("click",async()=>{
-  try{await signInWithEmailAndPassword(auth,clean($("email").value),$("password").value);msg("Login realizado.","success");}catch(e){err(e);}
-});
-$("logoutBtn").addEventListener("click",()=>signOut(auth).catch(err));
-$("tabs").addEventListener("click",e=>{
-  const b=e.target.closest("button[data-tab]"); if(!b)return;
-  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("active",x===b));
-  ["cliente","lojista","entregador","admin"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
-});
-onAuthStateChanged(auth, async user=>{
-  currentUser=user;
-  $("authCard").classList.toggle("hidden",!!user); $("appArea").classList.toggle("hidden",!user);
-  if(!user){
-    $("accountInfo").textContent="";
-    if(unsubMyOrders){unsubMyOrders();unsubMyOrders=null;}
-    if(unsubStoreOrders){unsubStoreOrders();unsubStoreOrders=null;}
-    $("myOrders").innerHTML='<p class="small">Entre na conta para ver seus pedidos.</p>';
-    $("storeOrders").innerHTML='<p class="small">Entre na conta para ver os pedidos da sua loja.</p>';
-    return;
-  }
-  $("accountInfo").textContent="Conectado como "+user.email;
-  await loadMyOrders(user.uid); await loadMyStore(user.uid);
+$("loginBtn").addEventListener("click",async()=>{try{await signInWithEmailAndPassword(auth,clean($("email").value),$("password").value);msg("Login realizado.","success");}catch(e){showError(e);}});
+$("logoutBtn").addEventListener("click",()=>signOut(auth).catch(showError));
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(!b)return;document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("active",x===b));["cliente","lojista","entregador","admin"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));});
+onAuthStateChanged(auth,async user=>{
+ stopListeners(); currentUser=user; currentCourier=null; currentStoreId=null;
+ $("authCard").classList.toggle("hidden",!!user);$("appArea").classList.toggle("hidden",!user);
+ if(!user){$("accountInfo").textContent="";return;}
+ $("accountInfo").textContent="Conectado como "+user.email;
+ await Promise.allSettled([loadMyOrders(user.uid),loadMyStore(user.uid),loadCourier(user),loadAdmin()]);
 });
 $("createOrderBtn").addEventListener("click",async()=>{
-  if(!currentUser)return;
-  const storeName=clean($("storeName").value), description=clean($("description").value), address=clean($("address").value), phone=clean($("phone").value);
-  if(!storeName||!description||!address){msg("Preencha loja, pedido e endereço.","error");return;}
-  try{
-    // Find a registered store first; orders must carry storeId so only that store can read them.
-    const storeSnap = await getDocs(query(collection(db,"stores"), where("name","==",storeName), limit(1)));
-    if(storeSnap.empty){msg("Não encontrei uma loja cadastrada com esse nome. Peça ao lojista para cadastrar a loja primeiro e digite o nome exatamente como aparece.","error");return;}
-    const storeDoc = storeSnap.docs[0];
-    await addDoc(collection(db,"orders"),{
-      customerId:currentUser.uid,
-      storeId:storeDoc.id,
-      storeName:storeDoc.data().name,
-      description,
-      address,
-      phone,
-      status:"novo",
-      createdAt:serverTimestamp()
-    });
-    $("description").value="";
-    msg("Pedido enviado com sucesso para a loja cadastrada.","success");
-  }catch(e){err(e);}
+ if(!currentUser)return;
+ const storeName=clean($("storeName").value),description=clean($("description").value),address=clean($("address").value),phone=clean($("phone").value);
+ if(!storeName||!description||!address){msg("Preencha loja, pedido e endereço.","error");return;}
+ try{
+  const ss=await getDocs(query(collection(db,"stores"),where("name","==",storeName),limit(1)));
+  if(ss.empty){msg("Não encontrei uma loja com esse nome exato. Peça ao lojista para cadastrar primeiro.","error");return;}
+  const sd=ss.docs[0];
+  await addDoc(collection(db,"orders"),{customerId:currentUser.uid,storeId:sd.id,storeName:sd.data().name,description,address,phone,status:"novo",createdAt:serverTimestamp()});
+  $("description").value="";msg("Pedido enviado para a loja.","success");
+ }catch(e){showError(e);}
 });
 $("saveStoreBtn").addEventListener("click",async()=>{
-  if(!currentUser)return;
-  const name=clean($("merchantStoreName").value), category=$("merchantCategory").value, address=clean($("merchantAddress").value);
-  if(!name||!address){msg("Preencha o nome e o endereço da loja.","error");return;}
-  try{
-    const storeId=currentUser.uid;
-    await setDoc(doc(db,"stores",storeId),{ownerId:currentUser.uid,name,category,address,updatedAt:serverTimestamp()},{merge:true});
-    msg("Loja salva. O catálogo público e a associação automática de pedidos serão a próxima etapa.","success");
-    await loadMyStore(currentUser.uid);
-  }catch(e){err(e);}
+ if(!currentUser)return;
+ const name=clean($("merchantStoreName").value),category=$("merchantCategory").value,address=clean($("merchantAddress").value);
+ if(!name||!address){msg("Preencha o nome e endereço da loja.","error");return;}
+ try{await setDoc(doc(db,"stores",currentUser.uid),{ownerId:currentUser.uid,name,category,address,updatedAt:serverTimestamp()},{merge:true});msg("Loja salva com sucesso.","success");await loadMyStore(currentUser.uid);}catch(e){showError(e);}
 });
 async function loadMyStore(uid){
-  try{
-    const s=await getDoc(doc(db,"stores",uid));
-    if(unsubStoreOrders){unsubStoreOrders();unsubStoreOrders=null;}
-    if(!s.exists()){
-      $("storeOrders").innerHTML='<p class="small">Cadastre sua loja para começar a receber pedidos.</p>';
-      return;
-    }
-    const d=s.data();$("merchantStoreName").value=d.name||"";$("merchantCategory").value=d.category||"Restaurante";$("merchantAddress").value=d.address||"";
-    const q=query(collection(db,"orders"),where("storeId","==",uid));
-    unsubStoreOrders=onSnapshot(q,snap=>{
-      const target=$("storeOrders"); target.innerHTML="";
-      if(snap.empty){target.innerHTML='<p class="small">Ainda não há pedidos associados a esta loja.</p>';return;}
-      snap.forEach(d=>{const x=d.data();const div=document.createElement("div");div.className="item";div.innerHTML=`<strong>Pedido</strong><span>${escapeHtml(x.description||"")}</span><p class="small">Endereço: ${escapeHtml(x.address||"")} · Status: ${escapeHtml(x.status||"novo")}</p><button data-status="aceito" data-id="${d.id}">Aceitar pedido</button>`;target.appendChild(div);});
-    },err);
-  }catch(e){err(e);}
+ try{
+  const s=await getDoc(doc(db,"stores",uid));
+  if(!s.exists()){$("storeOrders").innerHTML='<p class="small">Cadastre sua loja para começar a receber pedidos.</p>';return;}
+  currentStoreId=uid;const d=s.data();$("merchantStoreName").value=d.name||"";$("merchantCategory").value=d.category||"Restaurante";$("merchantAddress").value=d.address||"";
+  const q=query(collection(db,"orders"),where("storeId","==",uid));
+  unsubStoreOrders=onSnapshot(q,snap=>{
+   const target=$("storeOrders");target.innerHTML="";
+   if(snap.empty){target.innerHTML='<p class="small">Ainda não há pedidos para esta loja.</p>';return;}
+   snap.forEach(ds=>{const x=ds.data(),div=document.createElement("div");div.className="item";
+    let buttons="";
+    if(x.status==="novo")buttons=`<button data-action="accept" data-id="${ds.id}">Aceitar e disponibilizar entrega</button>`;
+    div.innerHTML=`<strong>Pedido ${escapeHtml(ds.id)}</strong><p>${escapeHtml(x.description||"")}</p><p class="small">Endereço: ${escapeHtml(x.address||"")} · Status: <span class="status">${escapeHtml(x.status||"novo")}</span></p><div class="actions">${buttons}</div>`;
+    target.appendChild(div);
+   });
+  },showError);
+ }catch(e){showError(e);}
 }
 async function loadMyOrders(uid){
-  if(unsubMyOrders)unsubMyOrders();
-  const q=query(collection(db,"orders"),where("customerId","==",uid));
-  unsubMyOrders=onSnapshot(q,snap=>{
-    const target=$("myOrders"); target.innerHTML="";
-    if(snap.empty){target.innerHTML='<p class="small">Você ainda não fez pedidos.</p>';return;}
-    snap.forEach(d=>{const x=d.data();const div=document.createElement("div");div.className="item";div.innerHTML=`<strong>${escapeHtml(x.storeName||"Pedido")}</strong><span>${escapeHtml(x.description||"")}</span><p class="small">Status: ${escapeHtml(x.status||"novo")}</p>`;target.appendChild(div);});
-  },err);
+ const q=query(collection(db,"orders"),where("customerId","==",uid));
+ unsubMyOrders=onSnapshot(q,snap=>{
+  const target=$("myOrders");target.innerHTML="";
+  if(snap.empty){target.innerHTML='<p class="small">Você ainda não fez pedidos.</p>';return;}
+  snap.forEach(ds=>{const x=ds.data(),div=document.createElement("div");div.className="item";div.innerHTML=`<strong>${escapeHtml(x.storeName||"Pedido")}</strong><p>${escapeHtml(x.description||"")}</p><p class="small">Status: <span class="status">${escapeHtml(x.status||"novo")}</span> · Entrega: ${escapeHtml(x.deliveryStatus||"aguardando loja")}</p>`;target.appendChild(div);});
+ },showError);
 }
 $("storeOrders").addEventListener("click",async e=>{
-  const b=e.target.closest("button[data-status]"); if(!b)return;
-  try{await updateDoc(doc(db,"orders",b.dataset.id),{status:b.dataset.status});msg("Pedido atualizado.","success");}catch(e){err(e);}
+ const b=e.target.closest('button[data-action="accept"]');if(!b||!currentUser)return;
+ b.disabled=true;
+ try{
+  const orderRef=doc(db,"orders",b.dataset.id), offerRef=doc(db,"deliveryOffers",b.dataset.id);
+  const orderSnap=await getDoc(orderRef);if(!orderSnap.exists())throw new Error("Pedido não encontrado.");
+  const o=orderSnap.data();if(o.storeId!==currentUser.uid)throw new Error("Este pedido não pertence à sua loja.");
+  if(o.status!=="novo")throw new Error("Este pedido já foi processado.");
+  await updateDoc(orderRef,{status:"aceito"});
+  await setDoc(offerRef,{orderId:b.dataset.id,storeId:o.storeId,storeName:o.storeName,description:o.description,address:o.address,phone:o.phone||"",status:"disponivel",assignedCourierId:null,createdAt:serverTimestamp()});
+  msg("Pedido aceito e oferta de entrega publicada.","success");
+ }catch(e){showError(e);b.disabled=false;}
 });
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+$("registerCourierBtn").addEventListener("click",async()=>{
+ if(!currentUser)return;
+ const name=clean($("courierName").value),phone=clean($("courierPhone").value),vehicle=$("courierVehicle").value;
+ if(name.length<3||phone.length<8){msg("Informe nome completo e telefone válido.","error");return;}
+ try{
+  const ref=doc(db,"couriers",currentUser.uid),existing=await getDoc(ref);
+  if(existing.exists())throw new Error("Já existe um cadastro de entregador nesta conta.");
+  await setDoc(ref,{uid:currentUser.uid,email:currentUser.email,name,phone,vehicle,approved:false,available:false,currentOrderId:null,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  msg("Cadastro enviado. Aguarde a aprovação do administrador.","success");await loadCourier(currentUser);
+ }catch(e){showError(e);}
+});
+async function loadCourier(user){
+ if(unsubCourier){unsubCourier();unsubCourier=null;}
+ const ref=doc(db,"couriers",user.uid);
+ unsubCourier=onSnapshot(ref,s=>{
+  const status=$("courierStatus");
+  if(!s.exists()){currentCourier=null;status.textContent="Você ainda não possui cadastro de entregador. Preencha o formulário abaixo."; $("courierRegistration").classList.remove("hidden");$("courierControls").classList.add("hidden");$("courierOrders").innerHTML='<p class="small">Cadastre-se para começar.</p>';return;}
+  currentCourier=s.data();$("courierRegistration").classList.add("hidden");
+  if(!currentCourier.approved){status.textContent="Cadastro recebido. Sua conta ainda aguarda aprovação do administrador.";$("courierControls").classList.add("hidden");$("courierOrders").innerHTML='<p class="small">As ofertas serão liberadas após a aprovação.</p>';return;}
+  status.textContent="Entregador aprovado. Disponibilidade: "+(currentCourier.available?"disponível":"indisponível")+(currentCourier.currentOrderId?" · Você possui uma entrega em andamento.":"");
+  $("courierControls").classList.remove("hidden");
+  $("availableBtn").disabled=!!currentCourier.available||!!currentCourier.currentOrderId;
+  $("unavailableBtn").disabled=!currentCourier.available||!!currentCourier.currentOrderId;
+  loadOffers(user.uid,currentCourier);
+  loadCurrentDelivery(user.uid,currentCourier);
+ },showError);
+}
+$("availableBtn").addEventListener("click",()=>setCourierAvailability(true));
+$("unavailableBtn").addEventListener("click",()=>setCourierAvailability(false));
+async function setCourierAvailability(available){
+ if(!currentUser||!currentCourier||!currentCourier.approved)return;
+ try{await updateDoc(doc(db,"couriers",currentUser.uid),{available,updatedAt:serverTimestamp()});msg(available?"Você está disponível para receber ofertas.":"Você está indisponível para novas ofertas.","success");}catch(e){showError(e);}
+}
+function loadOffers(uid,courier){
+ if(unsubOffers){unsubOffers();unsubOffers=null;}
+ if(!courier.approved||!courier.available||courier.currentOrderId){$("courierOrders").innerHTML='<p class="small">Para ver ofertas, esteja aprovado, disponível e sem entrega atual.</p>';return;}
+ const q=query(collection(db,"deliveryOffers"),where("status","==","disponivel"),limit(30));
+ unsubOffers=onSnapshot(q,snap=>{
+  const target=$("courierOrders");target.innerHTML="";
+  if(snap.empty){target.innerHTML='<p class="small">Nenhuma oferta disponível no momento.</p>';return;}
+  snap.forEach(ds=>{const x=ds.data(),div=document.createElement("div");div.className="item";div.innerHTML=`<strong>${escapeHtml(x.storeName||"Loja")}</strong><p>${escapeHtml(x.description||"")}</p><p class="small">Endereço de entrega: ${escapeHtml(x.address||"")}</p><button data-offer="${ds.id}">Aceitar entrega</button>`;target.appendChild(div);});
+ },showError);
+}
+$("courierOrders").addEventListener("click",async e=>{
+ const b=e.target.closest("button[data-offer]");if(!b||!currentUser)return;b.disabled=true;
+ try{
+  const uid=currentUser.uid,offerId=b.dataset.offer,offerRef=doc(db,"deliveryOffers",offerId),orderRef=doc(db,"orders",offerId),courierRef=doc(db,"couriers",uid);
+  await runTransaction(db,async tx=>{
+   const [os,ors,cs]=await Promise.all([tx.get(offerRef),tx.get(orderRef),tx.get(courierRef)]);
+   if(!os.exists()||!ors.exists()||!cs.exists())throw new Error("Oferta, pedido ou cadastro não encontrado.");
+   const o=os.data(),ord=ors.data(),c=cs.data();
+   if(!c.approved||!c.available||c.currentOrderId!==null)throw new Error("Você precisa estar aprovado, disponível e sem outra entrega.");
+   if(o.status!=="disponivel"||o.assignedCourierId!==null)throw new Error("Esta oferta já foi aceita por outra pessoa.");
+   if(ord.status!=="aceito"||(ord.assignedCourierId??null)!==null)throw new Error("Este pedido não está disponível.");
+   tx.update(offerRef,{status:"aceita",assignedCourierId:uid,acceptedAt:serverTimestamp()});
+   tx.update(orderRef,{assignedCourierId:uid,deliveryStatus:"atribuida"});
+   tx.update(courierRef,{available:false,currentOrderId:offerId,updatedAt:serverTimestamp()});
+  });
+  msg("Entrega aceita e atribuída à sua conta.","success");
+ }catch(e){showError(e);b.disabled=false;}
+});
+function loadCurrentDelivery(uid,courier){
+ const target=$("currentDelivery");
+ if(!courier.currentOrderId){target.innerHTML='<p class="small">Nenhuma entrega atual.</p>';return;}
+ getDoc(doc(db,"orders",courier.currentOrderId)).then(s=>{
+  if(!s.exists()){target.innerHTML='<p class="small">Não foi possível localizar o pedido.</p>';return;}
+  const x=s.data();target.innerHTML=`<strong>${escapeHtml(x.storeName||"Pedido")}</strong><p>${escapeHtml(x.description||"")}</p><p class="small">Endereço: ${escapeHtml(x.address||"")} · Status: ${escapeHtml(x.deliveryStatus||"atribuida")}</p><p class="small">Esta versão ainda não tem botão para concluir entrega.</p>`;
+ }).catch(showError);
+}
+async function loadAdmin(){
+ const authorized=currentUser&&currentUser.uid===ADMIN_UID;
+ $("adminStatus").textContent=authorized?"Acesso administrativo autorizado.":"Esta conta não tem permissão administrativa.";
+ $("pendingCouriers").innerHTML="";
+ if(!authorized)return;
+ try{
+  const q=query(collection(db,"couriers"),where("approved","==",false),limit(50));
+  const snap=await getDocs(q),target=$("pendingCouriers");
+  if(snap.empty){target.innerHTML='<p class="small">Não há entregadores aguardando aprovação.</p>';return;}
+  snap.forEach(ds=>{const c=ds.data(),div=document.createElement("div");div.className="item";div.innerHTML=`<strong>${escapeHtml(c.name||"Entregador")}</strong><p class="small">${escapeHtml(c.email||"")} · ${escapeHtml(c.phone||"")} · Veículo: ${escapeHtml(c.vehicle||"")}</p><button data-approve="${ds.id}">Aprovar entregador</button>`;target.appendChild(div);});
+ }catch(e){showError(e);}
+}
+$("pendingCouriers").addEventListener("click",async e=>{
+ const b=e.target.closest("button[data-approve]");if(!b||!currentUser||currentUser.uid!==ADMIN_UID)return;b.disabled=true;
+ try{const ref=doc(db,"couriers",b.dataset.approve),s=await getDoc(ref);if(!s.exists())throw new Error("Cadastro não encontrado.");const c=s.data();if(c.approved)throw new Error("Este entregador já está aprovado.");await updateDoc(ref,{approved:true,updatedAt:serverTimestamp()});msg("Entregador aprovado.","success");await loadAdmin();}catch(e){showError(e);b.disabled=false;}
+});
 </script>
 </body>
 </html>
